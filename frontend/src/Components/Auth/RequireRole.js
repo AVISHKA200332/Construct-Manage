@@ -7,7 +7,7 @@ import { Navigate, useLocation } from 'react-router-dom';
  * - If role not allowed, show a lightweight 403 message
  * - Otherwise render children
  */
-export default function RequireRole({ allowed = [], children }) {
+export default function RequireRole({ allowed, allow, children }) {
   const location = useLocation();
   const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
   const role = typeof window !== 'undefined' ? localStorage.getItem('ad_role') : null;
@@ -16,8 +16,9 @@ export default function RequireRole({ allowed = [], children }) {
     return <Navigate to="/signin" replace state={{ from: location.pathname }} />;
   }
 
-  if (Array.isArray(allowed) && allowed.length > 0) {
-    if (!allowed.includes(role)) {
+  const roleList = allowed || allow || [];
+  if (Array.isArray(roleList) && roleList.length > 0) {
+    if (!roleList.includes(role)) {
       return (
         <div className="min-h-[60vh] flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-white border rounded-2xl shadow p-6 text-center">

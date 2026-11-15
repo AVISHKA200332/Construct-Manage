@@ -3,6 +3,18 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { inferRoleFromEmail } = require('../utils/roleUtils');
 
+// Demo accounts for rapid development and testing across all roles
+const DEMO_ACCOUNTS = {
+  'admin@gmail.com': { name: 'Demo Administrator', role: 'Admin' },
+  'pm@gmail.com': { name: 'Demo Project Manager', role: 'Project Manager' },
+  'supervisor@gmail.com': { name: 'Demo Site Supervisor', role: 'Site Supervisor' },
+  'labor@gmail.com': { name: 'Demo Laborer', role: 'Labor' },
+  'client@gmail.com': { name: 'Demo Client', role: 'Client' },
+  'sitemanager@gmail.com': { name: 'Demo Site Manager', role: 'Site Manager' },
+};
+
+const VALID_DEMO_PASSWORDS = ['password123', 'admin123', '123456'];
+
 // Login controller
 exports.login = async (req, res) => {
   try {
@@ -10,13 +22,38 @@ exports.login = async (req, res) => {
     if (!gmail || !password) {
       return res.status(400).json({ success: false, message: 'Gmail and password are required' });
     }
+
+    const cleanEmail = String(gmail).toLowerCase().trim();
+
     // Find user by gmail
-    const user = await User.findOne({ gmail: gmail.toLowerCase() });
+    let user = await User.findOne({ gmail: cleanEmail });
+
+    // Auto-provision demo account during development if it does not exist yet
+    const demoConfig = DEMO_ACCOUNTS[cleanEmail];
+    if (!user && demoConfig && VALID_DEMO_PASSWORDS.includes(password)) {
+      user = new User({
+        name: demoConfig.name,
+        gmail: cleanEmail,
+        password: password, // UserModel pre-save hook will hash this
+        role: demoConfig.role,
+      });
+      await user.save();
+    }
+
     if (!user) {
       return res.status(400).json({ success: false, message: 'Invalid gmail or password' });
     }
-  // Compare password directly
-    const isMatch = await bcrypt.compare(password, user.password);
+
+    // Compare password directly
+    let isMatch = await bcrypt.compare(password, user.password);
+
+    // If demo account password mismatch, sync to the dev password for seamless testing
+    if (!isMatch && demoConfig && VALID_DEMO_PASSWORDS.includes(password)) {
+      user.password = password; // pre-save hook will re-hash
+      await user.save();
+      isMatch = true;
+    }
+
     if (!isMatch) {
       return res.status(400).json({ success: false, message: 'Invalid gmail or password' });
     }

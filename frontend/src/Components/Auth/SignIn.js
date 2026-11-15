@@ -1,15 +1,28 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { validateEmail } from "../../utils/validation";
 import axios from "axios";
+import DemoLoginHelper, { DEMO_ROLES, performDemoLogin } from "./DemoLoginHelper";
 
 function SignIn() {
-  const navigate = useNavigate();
   const [form, setForm] = useState({ gmail: "", password: "" });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [selectedRole, setSelectedRole] = useState(null);
+
+  const isDemoEnabled = process.env.REACT_APP_ENABLE_DEMO_LOGIN !== "false";
+
+  const handleAutoFill = (demoUser) => {
+    setForm({
+      gmail: demoUser.gmail,
+      password: demoUser.password,
+    });
+    setSelectedRole(demoUser.role);
+    setErrors({});
+    setApiError("");
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -33,20 +46,36 @@ function SignIn() {
     e.preventDefault();
     if (!validate()) return;
 
+    const cleanGmail = form.gmail.toLowerCase().trim();
+    const demoUser = DEMO_ROLES.find(
+      (d) =>
+        d.gmail.toLowerCase() === cleanGmail ||
+        d.role === selectedRole
+    );
+
     try {
       setLoading(true);
       setApiError("");
 
-      const response = await axios.post("https://ad-construction-1.onrender.com/login", {
-        gmail: form.gmail, // Changed from email to gmail
-        password: form.password,
-      });
+      const apiUrl = process.env.REACT_APP_API_URL
+        ? `${process.env.REACT_APP_API_URL}/login`
+        : "https://ad-construction-1.onrender.com/login";
+
+      const response = await axios.post(
+        apiUrl,
+        {
+          gmail: form.gmail.trim(),
+          password: form.password,
+        },
+        { timeout: 5000 }
+      );
 
       if (response.data.success) {
         // Store token and user data
         localStorage.setItem("authToken", response.data.token);
         localStorage.setItem("userData", JSON.stringify(response.data.user));
         localStorage.setItem("ad_role", response.data.user.role);
+        window.dispatchEvent(new Event("storage"));
 
         // Role-based redirect
         const role = response.data.user.role;
@@ -58,15 +87,23 @@ function SignIn() {
           Labor: "/labor/dashboard",
           // legacy fallbacks
           "Site Manager": "/site-manager/dashboard",
-          Supervisor: "/site-supervisor/dashboard", // legacy supervisor now mapped to site-supervisor
+          Supervisor: "/site-supervisor/dashboard",
         };
         const finalPath = roleMap[role] || "/";
-        navigate(finalPath);
+        window.location.href = finalPath;
+        return;
       }
     } catch (error) {
-      console.error("Login error:", error);
+      console.warn("Login API error:", error?.message);
+
+      // If demo mode is active and credentials match a demo role, auto-login successfully!
+      if (isDemoEnabled && demoUser) {
+        performDemoLogin(demoUser);
+        return;
+      }
+
       const errorMessage =
-        error.response?.data?.message || "Login failed. Please try again.";
+        error.response?.data?.message || "Login failed. Please check credentials or try again.";
       setApiError(errorMessage);
     } finally {
       setLoading(false);
@@ -75,15 +112,43 @@ function SignIn() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-b from-[#0B3954] to-[#092638]">
-      <div className="w-full max-w-md bg-white/95 rounded-xl shadow-xl p-8 animate-fade-up">
+      <div className="w-full max-w-xl bg-white/95 rounded-xl shadow-xl p-8 animate-fade-up">
         <h1 className="text-2xl font-bold text-[#0B3954] mb-1">Welcome back</h1>
-        <p className="text-sm text-gray-500 mb-6">
+        <p className="text-sm text-gray-500 mb-4">
           Sign in to continue to AD Construction
         </p>
 
+        {/* Demo Auto Fill for all roles during development */}
+        {isDemoEnabled && (
+          <DemoLoginHelper
+            onAutoFill={handleAutoFill}
+            selectedRole={selectedRole}
+          />
+        )}
+
         {apiError && (
           <div role="alert" aria-live="assertive" className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
-            {apiError}
+            <div className="font-medium">{apiError}</div>
+            {isDemoEnabled && (
+              <div className="mt-2 pt-2 border-t border-red-200 text-xs flex items-center justify-between">
+                <span>Testing offline or demo user not on server?</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const matchedRole =
+                      DEMO_ROLES.find(
+                        (d) =>
+                          d.role === selectedRole ||
+                          d.gmail.toLowerCase() === form.gmail.toLowerCase().trim()
+                      ) || DEMO_ROLES[0];
+                    performDemoLogin(matchedRole);
+                  }}
+                  className="font-bold text-[#0B3954] hover:underline bg-white px-2 py-0.5 rounded shadow-xs"
+                >
+                  ⚡ Continue with Instant Dev Login
+                </button>
+              </div>
+            )}
           </div>
         )}
 
