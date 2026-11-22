@@ -24,12 +24,33 @@ exports.login = async (req, res) => {
     }
 
     const cleanEmail = String(gmail).toLowerCase().trim();
+    const demoConfig = DEMO_ACCOUNTS[cleanEmail];
+
+    // Check if database is offline/connecting (graceful dev fallback)
+    const mongoose = require('mongoose');
+    if (mongoose.connection.readyState !== 1 && demoConfig && VALID_DEMO_PASSWORDS.includes(password)) {
+      const token = jwt.sign(
+        { userId: `demo-${demoConfig.role.toLowerCase().replace(/[^a-z0-9]/g, '-')}-001`, role: demoConfig.role },
+        process.env.JWT_SECRET || 'your-fallback-secret-key',
+        { expiresIn: '7d' }
+      );
+      return res.status(200).json({
+        success: true,
+        message: 'Offline dev login successful (MongoDB offline)',
+        token,
+        user: {
+          _id: `demo-${demoConfig.role.toLowerCase().replace(/[^a-z0-9]/g, '-')}-001`,
+          name: demoConfig.name,
+          gmail: cleanEmail,
+          role: demoConfig.role,
+        },
+      });
+    }
 
     // Find user by gmail
     let user = await User.findOne({ gmail: cleanEmail });
 
     // Auto-provision demo account during development if it does not exist yet
-    const demoConfig = DEMO_ACCOUNTS[cleanEmail];
     if (!user && demoConfig && VALID_DEMO_PASSWORDS.includes(password)) {
       user = new User({
         name: demoConfig.name,

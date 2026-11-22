@@ -59,14 +59,41 @@ app.use('/password', passwordRouter);
 const PORT = Number(process.env.BACKEND_PORT) || 5000;
 const MONGODB_URI =
   process.env.MONGODB_URI ||
-  'mongodb+srv://Admin:1jRinOK59GDesfiB@cluster0.pmkuy4i.mongodb.net/';
+  'mongodb+srv://Admin:1jRinOK59GDesfiB@cluster0.pmkuy4i.mongodb.net/construct-manage?retryWrites=true&w=majority';
 
-mongoose
-  .connect(MONGODB_URI)
-  .then(() => {
-    console.log('Connected to MongoDB');
-    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-  })
-  .catch((err) => {
-    console.error('MongoDB connection error:', err.message);
-  });
+// Start server first so it stays alive and available for dev requests
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+// Resilient MongoDB connection with automatic retry
+let retryTimer = null;
+const connectDB = async () => {
+  try {
+    await mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000, // Fail fast (5s) instead of hanging 30s
+    });
+    console.log('Connected to MongoDB successfully');
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+  } catch (err) {
+    console.error('----------------------------------------------------');
+    console.error('MongoDB Connection Error:', err.message);
+    if (err.message.includes('querySrv ENOTFOUND')) {
+      console.error('\n[TROUBLESHOOTING GUIDE for querySrv ENOTFOUND]:');
+      console.error('1. DNS SRV Issue: Your ISP/Wi-Fi DNS cannot resolve MongoDB Atlas SRV.');
+      console.error('   -> Fix: Change your Windows network DNS to Google DNS (8.8.8.8 and 8.8.4.4) or Cloudflare (1.1.1.1).');
+      console.error('2. Atlas Cluster Status:');
+      console.error('   -> Check cloud.mongodb.com to verify if cluster0 is paused or was deleted.');
+      console.error('3. Local MongoDB / Alternate URI in Backend/.env:');
+      console.error('   -> Set MONGODB_URI=mongodb://127.0.0.1:27017/construct-manage in Backend/.env');
+    }
+    console.error('Retrying MongoDB connection in 15 seconds...');
+    console.error('----------------------------------------------------');
+    retryTimer = setTimeout(connectDB, 15000);
+  }
+};
+
+connectDB();
