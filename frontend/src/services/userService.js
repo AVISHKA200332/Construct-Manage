@@ -1,8 +1,8 @@
 import axios from "axios";
 
 // Base URLs
-const API_URL = "https://ad-construction-1.onrender.com/users";
-const PROFILE_URL = "https://ad-construction-1.onrender.com/profile";
+const API_URL = `${process.env.REACT_APP_API_URL || 'https://ad-construction-1.onrender.com'}/users`;
+const PROFILE_URL = `${process.env.REACT_APP_API_URL || 'https://ad-construction-1.onrender.com'}/profile`;
 
 // Helper to attach Authorization header
 function authHeaders() {

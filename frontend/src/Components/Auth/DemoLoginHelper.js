@@ -76,12 +76,46 @@ export const DEMO_ROLES = [
 ];
 
 /**
- * Perform instant client-side login for a demo user
- * Saves auth keys to localStorage and navigates cleanly to the dashboard
+ * Perform demo login by first attempting a real API login to get a valid JWT.
+ * Falls back to a client-side demo session only when the backend is unreachable.
+ *
+ * A real token means all API calls (projects, tasks, etc.) will work correctly
+ * because the backend can verify the JWT and look up the user.
  */
-export const performDemoLogin = (demoUser) => {
+export const performDemoLogin = async (demoUser) => {
   if (!demoUser) return;
 
+  const apiBase = process.env.REACT_APP_API_URL || 'https://ad-construction-1.onrender.com';
+
+  try {
+    // Attempt real login with the demo credentials
+    const response = await fetch(`${apiBase}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gmail: demoUser.gmail, password: demoUser.password }),
+      signal: AbortSignal.timeout(6000),
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      if (data.success && data.token) {
+        // Real token from backend — all API calls will work
+        localStorage.setItem("authToken", data.token);
+        localStorage.setItem("userData", JSON.stringify(data.user));
+        localStorage.setItem("ad_role", data.user.role);
+        window.dispatchEvent(new Event("storage"));
+        window.location.href = demoUser.path;
+        return;
+      }
+    }
+  } catch (_) {
+    // Network error or timeout — backend is offline, fall through to demo session
+    console.warn("Demo login: backend unreachable, using offline demo session.");
+  }
+
+  // ── Offline / fallback: client-side demo session ──────────────────────────
+  // Note: API calls that require a real user (like GET /projects) will return
+  // 401 until the backend is running and the user logs in with real credentials.
   const userObj = {
     _id: `demo-${demoUser.role.toLowerCase().replace(/[^a-z0-9]/g, "-")}-001`,
     name: `Demo ${demoUser.title}`,
@@ -91,7 +125,6 @@ export const performDemoLogin = (demoUser) => {
     updatedAt: new Date().toISOString()
   };
 
-  // Create JWT-structured token for compatibility with frontend decode/inspect logic
   const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = btoa(
     unescape(
@@ -111,10 +144,7 @@ export const performDemoLogin = (demoUser) => {
   localStorage.setItem("userData", JSON.stringify(userObj));
   localStorage.setItem("ad_role", userObj.role);
 
-  // Trigger storage event so listening components update
   window.dispatchEvent(new Event("storage"));
-
-  // Full clean page redirect to destination dashboard to ensure fresh state & Nav mounting
   window.location.href = demoUser.path;
 };
 

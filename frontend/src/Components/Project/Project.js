@@ -86,6 +86,7 @@ function Project({ initialProjects = [] }) {
   useEffect(() => {
     fetchProjects();
     fetchProjectStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, searchTerm, statusFilter, priorityFilter, sortBy, sortOrder]);
 
   const [newProject, setNewProject] = useState({
@@ -651,7 +652,7 @@ function Project({ initialProjects = [] }) {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[80vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-semibold">Audit Logs</h3>
+                <h3 className="text-xl font-semibold">Audit Logs{selectedProjectId ? ` (${selectedProjectId})` : ''}</h3>
                 <button
                   onClick={() => setShowAuditLogs(false)}
                   className="text-gray-400 hover:text-gray-600 text-2xl font-bold"

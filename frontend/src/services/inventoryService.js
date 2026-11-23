@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE = 'https://ad-construction-1.onrender.com';
+const API_BASE = process.env.REACT_APP_API_URL || 'https://ad-construction-1.onrender.com';
 
 // Helper to build query string
 function buildQuery(params = {}) {
