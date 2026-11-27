@@ -1,9 +1,12 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { projectService } from '../../services/projectService';
+import { roleOpsService } from '../../services/roleOpsService';
 import { formatCurrency, formatDate, getStatusColor } from '../../utils/validation';
 
 export default function PMProgress() {
   const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [expandedProjectId, setExpandedProjectId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -19,8 +22,12 @@ export default function PMProgress() {
     setLoading(true);
     setError(null);
     try {
-      const data = await projectService.getAllProjects('limit=100');
+      const [data, taskRes] = await Promise.all([
+        projectService.getAllProjects('limit=100'),
+        roleOpsService.pmTasks().catch(() => ({ tasks: [] })),
+      ]);
       setProjects(Array.isArray(data?.projects) ? data.projects : []);
+      setTasks(Array.isArray(taskRes?.tasks) ? taskRes.tasks : []);
     } catch (e) {
       setError('Failed to load projects. Please try again.');
       console.error(e);
@@ -28,6 +35,17 @@ export default function PMProgress() {
       setLoading(false);
     }
   };
+
+  const tasksByProject = useMemo(() => {
+    const map = {};
+    tasks.forEach((t) => {
+      const pid = t.project?._id || t.project;
+      if (!pid) return;
+      if (!map[pid]) map[pid] = [];
+      map[pid].push(t);
+    });
+    return map;
+  }, [tasks]);
 
   useEffect(() => { fetchProjects(); }, []);
 
@@ -247,12 +265,22 @@ export default function PMProgress() {
                   const isEditing = editingId === p._id;
                   const ev = editValues[p._id] || {};
                   const isSaving = updating[p._id];
+                  const projTasks = tasksByProject[p._id] || [];
+                  const isExpanded = expandedProjectId === p._id;
 
                   return (
-                    <tr key={p._id} className={`hover:bg-gray-50 transition ${isEditing ? 'bg-blue-50' : ''}`}>
+                    <React.Fragment key={p._id}>
+                    <tr className={`hover:bg-gray-50 transition ${isEditing ? 'bg-blue-50' : ''}`}>
                       <td className="px-4 py-3">
                         <div className="font-medium text-gray-900 truncate max-w-[180px]">{p.name}</div>
                         <div className="text-[10px] text-gray-400 font-mono">{p.projectId}</div>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedProjectId(isExpanded ? null : p._id)}
+                          className="mt-1 text-[11px] text-blue-600 hover:underline font-medium"
+                        >
+                          {isExpanded ? '▼ Hide' : '▶'} {projTasks.length} Task{projTasks.length !== 1 ? 's' : ''}
+                        </button>
                       </td>
                       <td className="px-4 py-3 text-gray-600 max-w-[120px] truncate">{p.client}</td>
                       <td className="px-4 py-3">
@@ -333,6 +361,38 @@ export default function PMProgress() {
                         )}
                       </td>
                     </tr>
+                    {isExpanded && (
+                      <tr className="bg-slate-50">
+                        <td colSpan="7" className="px-6 py-3">
+                          <div className="text-xs font-semibold text-gray-700 mb-2">
+                            Site Supervisor Tasks for {p.name}
+                          </div>
+                          {projTasks.length === 0 ? (
+                            <div className="text-xs text-gray-400 italic">No tasks created for this project yet.</div>
+                          ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              {projTasks.map((t) => (
+                                <div key={t._id} className="bg-white border rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-gray-800 truncate">{t.title}</div>
+                                    <div className="text-[11px] text-gray-500">
+                                      Supervisor: {t.supervisor?.name || 'N/A'} · Laborers: {(t.laborers || []).length}
+                                    </div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-800">
+                                      {t.status}
+                                    </span>
+                                    <div className="text-[11px] font-semibold text-gray-700 mt-1">{t.progress || 0}%</div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })}
               </tbody>

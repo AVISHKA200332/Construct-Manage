@@ -60,7 +60,7 @@ function canListProjects(user) {
 }
 
 function canCreateProject(user) {
-  return isAdmin(user);
+  return hasRole(user, 'Admin', 'Project Manager');
 }
 
 function canDeleteProject(user) {

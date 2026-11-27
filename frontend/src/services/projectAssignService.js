@@ -19,6 +19,14 @@ export const projectAssignService = {
     const res = await api.post(`/${projectId}/assign-site-manager`, { siteManagerId });
     return res.data;
   },
+  assignSupervisor: async (projectId, supervisorId) => {
+    const res = await api.post(`/${projectId}/assign-supervisor`, { supervisorId });
+    return res.data;
+  },
+  removeSupervisor: async (projectId, supervisorId) => {
+    const res = await api.delete(`/${projectId}/remove-supervisor/${supervisorId}`);
+    return res.data;
+  },
   addClientToProject: async (projectId, clientId) => {
     const res = await api.post(`/${projectId}/add-client`, { clientId });
     return res.data;

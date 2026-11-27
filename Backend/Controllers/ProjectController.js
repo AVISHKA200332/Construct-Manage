@@ -89,6 +89,9 @@ const getAllProject = async (req, res, next) => {
       .sort(sort)
       .limit(limit * 1)
       .skip((page - 1) * limit)
+      .populate('siteManager', 'name gmail role')
+      .populate('supervisors', 'name gmail role')
+      .populate('clients', 'name gmail role')
       .select('-auditLog'); // Exclude audit logs from main query for performance
 
     const total = await Project.countDocuments(filter);
@@ -128,6 +131,13 @@ const getProjectById = async (req, res, next) => {
 
     // Add audit log for view action
     await addAuditLog(project, 'VIEW', 'single', null, `Project ${project.projectId} viewed`, req);
+
+    await project.populate([
+      { path: 'siteManager', select: 'name gmail role' },
+      { path: 'supervisors', select: 'name gmail role' },
+      { path: 'clients', select: 'name gmail role' },
+      { path: 'documents.uploadedBy', select: 'name gmail role' },
+    ]);
 
     return res.status(200).json({ project });
   } catch (err) {

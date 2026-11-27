@@ -48,6 +48,12 @@ export const roleOpsService = {
 
   // Client
   clientProjects: () => api.get('/client/projects').then(r=>r.data),
+
+  // Project Manager / Admin
+  pmTasks: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api.get('/pm/tasks' + (qs ? `?${qs}` : '')).then(r => r.data);
+  },
 };
 
 export default roleOpsService;

@@ -98,6 +98,22 @@ export const projectService = {
       throw error;
     }
   },
+
+  // Upload project document
+  uploadDocument: async (id, file) => {
+    const formData = new FormData();
+    formData.append('document', file);
+    const response = await api.post(`/${id}/upload-document`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // Delete project document
+  deleteDocument: async (projectId, docId) => {
+    const response = await api.delete(`/${projectId}/documents/${docId}`);
+    return response.data;
+  },
 };
 
 export default projectService;

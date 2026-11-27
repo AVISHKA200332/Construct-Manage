@@ -135,13 +135,13 @@ function AppContent() {
           element={<SiteManagerServices />}
         />
         <Route path="/site-manager/inventory" element={<SMInventory />} />
-        {/* Labor Routes */}
-        <Route path="/pm/dashboard" element={<PMDashboard />} />
-        <Route path="/pm/projects" element={<PMProjects />} />
-        <Route path="/pm/assign" element={<PMAssignSupervisor />} />
-        <Route path="/pm/progress" element={<PMProgress />} />
-        <Route path="/pm/reports" element={<PMReports />} />
-        <Route path="/pm/documents" element={<PMDocuments />} />
+        {/* Project Manager Routes */}
+        <Route path="/pm/dashboard" element={<RequireRole allow={["Project Manager", "Admin"]}><PMDashboard /></RequireRole>} />
+        <Route path="/pm/projects" element={<RequireRole allow={["Project Manager", "Admin"]}><PMProjects /></RequireRole>} />
+        <Route path="/pm/assign" element={<RequireRole allow={["Project Manager", "Admin"]}><PMAssignSupervisor /></RequireRole>} />
+        <Route path="/pm/progress" element={<RequireRole allow={["Project Manager", "Admin"]}><PMProgress /></RequireRole>} />
+        <Route path="/pm/reports" element={<RequireRole allow={["Project Manager", "Admin"]}><PMReports /></RequireRole>} />
+        <Route path="/pm/documents" element={<RequireRole allow={["Project Manager", "Admin"]}><PMDocuments /></RequireRole>} />
         {/* Site Supervisor (Site Manager style) - restricted to Site Supervisor roles */}
         <Route
           path="/site-supervisor/dashboard"

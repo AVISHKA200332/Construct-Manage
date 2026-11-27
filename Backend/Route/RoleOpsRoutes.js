@@ -25,4 +25,7 @@ router.post('/labor/tasks/:id/complete', requireRole('Labor'), ctrl.completeTask
 // Client endpoints
 router.get('/client/projects', requireRole('Client'), ctrl.clientProjects);
 
+// Project Manager & Admin task visibility
+router.get('/pm/tasks', requireRole('Admin', 'Project Manager', 'Site Manager'), ctrl.listAllTasks);
+
 module.exports = router;

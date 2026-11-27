@@ -196,3 +196,23 @@ exports.clientProjects = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch client projects', error: e.message });
   }
 };
+
+// Admin / Project Manager: list all tasks across all projects
+exports.listAllTasks = async (req, res) => {
+  try {
+    const { projectId, status } = req.query;
+    const filter = {};
+    if (projectId) filter.project = projectId;
+    if (status) filter.status = status;
+
+    const tasks = await Task.find(filter)
+      .populate('project', 'name projectId status completion')
+      .populate('supervisor', 'name gmail role')
+      .populate('laborers', 'name gmail')
+      .sort({ updatedAt: -1 });
+
+    res.json({ success: true, tasks });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'Failed to fetch all tasks', error: e.message });
+  }
+};

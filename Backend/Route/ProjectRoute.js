@@ -11,7 +11,7 @@ router.get("/", ProjectController.getAllProject);
 router.get("/stats", ProjectController.getProjectStats);
 router.get("/:id", ProjectController.getProjectById);
 router.get("/:id/audit-logs", ProjectController.getProjectAuditLogs);
-router.post("/", requireRole("Admin"), ProjectController.addProject);
+router.post("/", requireRole("Admin", "Project Manager"), ProjectController.addProject);
 router.put("/:id", ProjectController.updateProject);
 router.delete("/:id", requireRole("Admin"), ProjectController.deleteProject);
 

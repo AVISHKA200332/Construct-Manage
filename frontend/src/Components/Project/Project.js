@@ -571,14 +571,16 @@ function Project({ initialProjects = [] }) {
                         >
                           Logs
                         </button>
-                        <button
-                          onClick={() => handleDelete(idx)}
-                          disabled={loading}
-                          className="px-2 py-1 text-xs border border-red-300 text-red-700 rounded hover:bg-red-50 disabled:bg-gray-100 disabled:text-gray-400 transition-colors"
-                          title="Delete Project"
-                        >
-                          Delete
-                        </button>
+                        {localStorage.getItem('ad_role') === 'Admin' && (
+                          <button
+                            onClick={() => handleDelete(idx)}
+                            disabled={loading}
+                            className="px-2 py-1 text-xs border border-red-300 text-red-700 rounded hover:bg-red-50 disabled:bg-gray-100 disabled:text-gray-400 transition-colors"
+                            title="Delete Project"
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
