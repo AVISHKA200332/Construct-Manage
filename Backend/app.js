@@ -20,6 +20,16 @@ const buyerInventoryRouter = require('./Route/BuyerInventoryRoute');
 const projectAssignmentRouter = require('./Route/ProjectAssignmentRoutes');
 const documentRouter = require('./Route/DocumentRoute');
 const passwordRouter = require('./Route/PasswordRoutes');
+// Member 4: Progress Reports & Reporting/Analytics routes
+const integrationRouter = require('./Route/IntegrationRoute');
+const progressReportRouter = require('./Route/ProgressReportRoutes');
+const progressPhotoRouter = require('./Route/ProgressPhotoRoutes');
+const weeklyReportRouter = require('./Route/WeeklyReportRoutes');
+const progressEngineRouter = require('./Route/ProgressEngineRoutes');
+const analyticsRouter = require('./Route/AnalyticsRoutes');
+const reportPdfRouter = require('./Route/ReportPdfRoutes');
+const progressDocsRouter = require('./Route/ProgressDocsRoute');
+const { seedProgressModuleData } = require('./services/seedProgressData');
 
 const app = express();
 
@@ -55,6 +65,15 @@ app.use('/project-assign', projectAssignmentRouter);
 app.use('/', documentRouter);
 // Password reset endpoints
 app.use('/password', passwordRouter);
+// Member 4: Integration, Progress Reports, Analytics & API Docs
+app.use('/api/integration', integrationRouter);
+app.use('/api/progress-reports', progressReportRouter);
+app.use('/api/progress-photos', progressPhotoRouter);
+app.use('/api/weekly-reports', weeklyReportRouter);
+app.use('/api/progress-engine', progressEngineRouter);
+app.use('/api/analytics', analyticsRouter);
+app.use('/api', reportPdfRouter);
+app.use('/api', progressDocsRouter);
 
 // Database and server (BACKEND_PORT avoids clashing with React's PORT=3000 in shell/.env)
 const PORT = Number(process.env.BACKEND_PORT) || 5000;
@@ -75,6 +94,12 @@ const connectDB = async () => {
       serverSelectionTimeoutMS: 5000, // Fail fast (5s) instead of hanging 30s
     });
     console.log('Connected to MongoDB successfully');
+    const seedResult = await seedProgressModuleData();
+    if (seedResult?.seeded) {
+      console.log(
+        `Seeded Member 4 demo data (${seedResult.dailyReportsCount} daily reports, ${seedResult.weeklyReportsCount} weekly reports)`
+      );
+    }
     if (retryTimer) {
       clearTimeout(retryTimer);
       retryTimer = null;
