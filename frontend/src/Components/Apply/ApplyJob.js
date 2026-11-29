@@ -191,7 +191,7 @@ function ApplyJob() {
                 required
               >
                 <option value="">Select role</option>
-                <option value="Site Manager">Site Manager</option>
+                <option value="Project Manager">Project Manager</option>
                 <option value="Site Supervisor">Site Supervisor</option>
                 <option value="Labor">Labor</option>
               </select>

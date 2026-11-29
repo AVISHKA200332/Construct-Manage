@@ -155,20 +155,7 @@ const projectSchema = new Schema({
 
   startDate: {
     type: Date,
-    required: [true, 'Start date is required'],
-    validate: {
-      validator: function (value) {
-        // Only enforce future-or-today constraint when creating a new document
-        if (this.isNew) {
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          return value >= today;
-        }
-        // On edits, allow retaining or setting past dates
-        return true;
-      },
-      message: 'Start date must be from today onwards for new projects'
-    }
+    required: [true, 'Start date is required']
   },
 
   endDate: {

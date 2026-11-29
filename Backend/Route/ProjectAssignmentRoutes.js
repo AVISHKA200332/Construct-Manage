@@ -4,11 +4,12 @@ const auth = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/rbac');
 const Project = require('../Model/ProjectModel');
 const User = require('../Model/UserModel');
+const { canAccessProject } = require('../utils/accessControl');
 
 router.use(auth);
 
-// Admin & Project Manager can assign Site Manager to a project
-router.post('/:id/assign-site-manager', requireRole('Admin', 'Project Manager'), async (req, res) => {
+// Admin assigns Project Manager to a project
+router.post('/:id/assign-site-manager', requireRole('Admin'), async (req, res) => {
   try {
     const { id } = req.params;
     const { siteManagerId } = req.body;
@@ -22,8 +23,8 @@ router.post('/:id/assign-site-manager', requireRole('Admin', 'Project Manager'),
     }
 
     const user = await User.findById(siteManagerId);
-    if (!user || user.role !== 'Site Manager') {
-      return res.status(400).json({ success: false, message: 'Invalid site manager' });
+    if (!user || !['Project Manager', 'Site Manager'].includes(user.role)) {
+      return res.status(400).json({ success: false, message: 'Invalid project manager' });
     }
     proj.siteManager = siteManagerId;
     await proj.save();
@@ -41,6 +42,9 @@ router.post('/:id/assign-supervisor', requireRole('Admin', 'Project Manager', 'S
     const { supervisorId } = req.body;
     const proj = await Project.findById(id);
     if (!proj) return res.status(404).json({ success: false, message: 'Project not found' });
+    if (!canAccessProject(req.user, proj)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: not your assigned project' });
+    }
 
     const user = await User.findById(supervisorId);
     if (!user || !['Site Supervisor', 'Supervisor'].includes(user.role)) {
@@ -65,6 +69,9 @@ router.delete('/:id/remove-supervisor/:supervisorId', requireRole('Admin', 'Proj
     const { id, supervisorId } = req.params;
     const proj = await Project.findById(id);
     if (!proj) return res.status(404).json({ success: false, message: 'Project not found' });
+    if (!canAccessProject(req.user, proj)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: not your assigned project' });
+    }
 
     proj.supervisors = (proj.supervisors || []).filter((x) => String(x) !== String(supervisorId));
     await proj.save();
@@ -82,6 +89,9 @@ router.post('/:id/add-client', requireRole('Admin', 'Project Manager'), async (r
     const { clientId } = req.body;
     const proj = await Project.findById(id);
     if (!proj) return res.status(404).json({ success: false, message: 'Project not found' });
+    if (!canAccessProject(req.user, proj)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: not your assigned project' });
+    }
     const user = await User.findById(clientId);
     if (!user || user.role !== 'Client') return res.status(400).json({ success: false, message: 'Invalid client' });
     proj.clients = proj.clients || [];
@@ -97,7 +107,7 @@ router.post('/:id/add-client', requireRole('Admin', 'Project Manager'), async (r
 // Optional admin utility: backfill siteManager by matching projectManager.name
 router.post('/backfill/site-managers', requireRole('Admin'), async (req, res) => {
   try {
-    const managers = await User.find({ role: 'Site Manager' }).select('_id name');
+    const managers = await User.find({ role: { $in: ['Project Manager', 'Site Manager'] } }).select('_id name');
     const nameMap = new Map(managers.map((m) => [String(m.name).toLowerCase(), m._id]));
     const projects = await Project.find({ $or: [{ siteManager: { $exists: false } }, { siteManager: null }] });
     let updated = 0;

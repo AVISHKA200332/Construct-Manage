@@ -311,22 +311,26 @@ function AdminUsers() {
   };
 
   // Analytics (this page)
-  const roleList = ['Admin', 'Site Manager', 'Supervisor', 'Labor', 'Client'];
+  const roleList = ['Admin', 'Project Manager', 'Supervisor', 'Labor', 'Client'];
   const roleColorMap = {
     Admin: 'bg-red-500',
-    'Site Manager': 'bg-green-500',
+    'Project Manager': 'bg-green-500',
     Supervisor: 'bg-purple-500',
     Labor: 'bg-orange-500',
     Client: 'bg-blue-500'
   };
   const roleGradientMap = {
     Admin: 'from-red-400 to-red-600',
-    'Site Manager': 'from-green-400 to-green-600',
+    'Project Manager': 'from-green-400 to-green-600',
     Supervisor: 'from-purple-400 to-purple-600',
     Labor: 'from-orange-400 to-orange-600',
     Client: 'from-blue-400 to-blue-600'
   };
-  const roleCounts = roleList.map((r) => users.filter((u) => u.role === r).length);
+  const roleCounts = roleList.map((r) =>
+    users.filter((u) =>
+      r === 'Supervisor' ? ['Supervisor', 'Site Supervisor'].includes(u.role) : u.role === r
+    ).length
+  );
   const totalOnPage = Math.max(1, users.length);
 
   return (
@@ -397,8 +401,8 @@ function AdminUsers() {
                   >
                     <option value="">All Roles</option>
                     <option value="Admin">Admin</option>
-                    <option value="Site Manager">Site Manager</option>
-                    <option value="Supervisor">Supervisor</option>
+                    <option value="Project Manager">Project Manager</option>
+                    <option value="Site Supervisor">Supervisor</option>
                     <option value="Labor">Labor</option>
                     <option value="Client">Client</option>
                   </select>
@@ -558,9 +562,9 @@ function AdminUsers() {
                                 <span className={`w-1 h-8 rounded mr-2 ${
                                   user.role === 'Admin'
                                     ? 'bg-red-500'
-                                    : user.role === 'Site Manager'
+                                    : user.role === 'Project Manager'
                                     ? 'bg-green-500'
-                                    : user.role === 'Supervisor'
+                                    : ['Supervisor', 'Site Supervisor'].includes(user.role)
                                     ? 'bg-purple-500'
                                     : user.role === 'Labor'
                                     ? 'bg-orange-500'
@@ -592,9 +596,9 @@ function AdminUsers() {
                               <span className={`inline-flex px-1 py-0.5 text-xs font-semibold rounded ${
                                 user.role === 'Admin' 
                                   ? 'bg-red-100 text-red-800' 
-                                  : user.role === 'Site Manager'
+                                  : user.role === 'Project Manager'
                                   ? 'bg-green-100 text-green-800'
-                                  : user.role === 'Supervisor'
+                                  : ['Supervisor', 'Site Supervisor'].includes(user.role)
                                   ? 'bg-purple-100 text-purple-800'
                                   : user.role === 'Labor'
                                   ? 'bg-orange-100 text-orange-800'
@@ -793,8 +797,8 @@ function AdminUsers() {
                   >
                     <option value="Admin">Admin</option>
                     <option value="Client">Client</option>
-                    <option value="Site Manager">Site Manager</option>
-                    <option value="Supervisor">Supervisor</option>
+                    <option value="Project Manager">Project Manager</option>
+                    <option value="Site Supervisor">Supervisor</option>
                     <option value="Labor">Labor</option>
                   </select>
                 </div>

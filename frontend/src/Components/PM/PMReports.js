@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { projectService } from '../../services/projectService';
 import { downloadProjectReport } from '../../services/pdfService';
-import { formatCurrency, formatDate, getStatusColor, getPriorityColor } from '../../utils/validation';
+import { formatCurrency, formatDate, getStatusColor, getPriorityColor, filterProjectsForCurrentUser } from '../../utils/validation';
 
 export default function PMReports() {
   const [projects, setProjects] = useState([]);
@@ -22,7 +22,7 @@ export default function PMReports() {
     setError(null);
     try {
       const data = await projectService.getAllProjects('limit=100');
-      setProjects(Array.isArray(data?.projects) ? data.projects : []);
+      setProjects(filterProjectsForCurrentUser(Array.isArray(data?.projects) ? data.projects : []));
     } catch (e) {
       setError('Failed to load projects. Please try again.');
     } finally {

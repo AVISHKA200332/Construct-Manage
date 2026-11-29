@@ -1,6 +1,7 @@
 const Project = require('../Model/ProjectModel');
 const User = require('../Model/UserModel');
 const Task = require('../Model/TaskModel');
+const { applyProjectListFilter, isAdmin } = require('../utils/accessControl');
 
 // Site Manager: fetch only assigned projects (supports legacy mapping by projectManager.name)
 exports.getSMProjects = async (req, res) => {
@@ -190,20 +191,34 @@ exports.completeTask = async (req, res) => {
 // Client: view projects linked to them + summarized progress
 exports.clientProjects = async (req, res) => {
   try {
-    const projects = await Project.find({ clients: req.user._id }).sort({ updatedAt: -1 });
+    const filter = applyProjectListFilter({}, req.user);
+    const projects = await Project.find(filter).sort({ updatedAt: -1 });
     res.json({ success: true, projects });
   } catch (e) {
     res.status(500).json({ success: false, message: 'Failed to fetch client projects', error: e.message });
   }
 };
 
-// Admin / Project Manager: list all tasks across all projects
+// Admin / Project Manager: list tasks (Admin sees all; PM sees tasks for their assigned projects)
 exports.listAllTasks = async (req, res) => {
   try {
     const { projectId, status } = req.query;
     const filter = {};
     if (projectId) filter.project = projectId;
     if (status) filter.status = status;
+
+    if (!isAdmin(req.user)) {
+      const projFilter = applyProjectListFilter({}, req.user);
+      const myProjects = await Project.find(projFilter).select('_id').lean();
+      const myProjIds = myProjects.map((p) => p._id);
+      if (projectId) {
+        if (!myProjIds.some((id) => String(id) === String(projectId))) {
+          return res.json({ success: true, tasks: [] });
+        }
+      } else {
+        filter.project = { $in: myProjIds };
+      }
+    }
 
     const tasks = await Task.find(filter)
       .populate('project', 'name projectId status completion')

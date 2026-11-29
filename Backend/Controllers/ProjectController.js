@@ -1,4 +1,5 @@
 const Project = require("../Model/ProjectModel");
+const User = require("../Model/UserModel");
 const {
   canListProjects,
   canCreateProject,
@@ -153,7 +154,37 @@ const getProjectStats = async (req, res, next) => {
       return res.status(403).json({ message: "Forbidden: insufficient permissions for project statistics" });
     }
 
-    const stats = await Project.getProjectStats();
+    const matchFilter = applyProjectListFilter({}, req.user);
+    const stats = await Project.aggregate([
+      { $match: matchFilter },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: '$count' },
+          statusCounts: { $push: { status: '$_id', count: '$count' } },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          total: 1,
+          distribution: {
+            $map: {
+              input: '$statusCounts',
+              as: 'status',
+              in: {
+                status: '$$status.status',
+                count: '$$status.count',
+                percentage: {
+                  $multiply: [{ $divide: ['$$status.count', '$total'] }, 100],
+                },
+              },
+            },
+          },
+        },
+      },
+    ]);
     
     if (stats.length === 0) {
       return res.status(200).json({ 
@@ -195,12 +226,10 @@ const addProject = async (req, res, next) => {
     // Additional validation
     const { startDate, endDate, budget } = req.body;
     
-    // Check if start date is from today onwards
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (new Date(startDate) < today) {
+    // Check if start date is valid
+    if (isNaN(new Date(startDate).getTime())) {
       return res.status(400).json({ 
-        message: "Start date must be from today onwards" 
+        message: "Please provide a valid start date" 
       });
     }
 
@@ -218,7 +247,17 @@ const addProject = async (req, res, next) => {
       });
     }
 
-    const project = new Project(req.body);
+    const payload = { ...req.body };
+    if (!payload.siteManager && payload.projectManager?.name) {
+      const escaped = String(payload.projectManager.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const pmUser = await User.findOne({
+        name: new RegExp(`^${escaped}$`, 'i'),
+        role: { $in: ['Project Manager', 'Site Manager'] },
+      }).select('_id');
+      if (pmUser) payload.siteManager = pmUser._id;
+    }
+
+    const project = new Project(payload);
     await project.save();
 
     // Add audit log for creation

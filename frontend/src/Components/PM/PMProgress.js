@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { projectService } from '../../services/projectService';
 import { roleOpsService } from '../../services/roleOpsService';
-import { formatCurrency, formatDate, getStatusColor } from '../../utils/validation';
+import { formatCurrency, formatDate, getStatusColor, filterProjectsForCurrentUser } from '../../utils/validation';
 
 export default function PMProgress() {
   const [projects, setProjects] = useState([]);
@@ -26,7 +26,7 @@ export default function PMProgress() {
         projectService.getAllProjects('limit=100'),
         roleOpsService.pmTasks().catch(() => ({ tasks: [] })),
       ]);
-      setProjects(Array.isArray(data?.projects) ? data.projects : []);
+      setProjects(filterProjectsForCurrentUser(Array.isArray(data?.projects) ? data.projects : []));
       setTasks(Array.isArray(taskRes?.tasks) ? taskRes.tasks : []);
     } catch (e) {
       setError('Failed to load projects. Please try again.');

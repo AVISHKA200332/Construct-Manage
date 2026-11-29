@@ -119,8 +119,8 @@ function Nav() {
   const communicationPath = (() => {
     switch (role) {
       case "Admin": return "/admin/communication";
-      case "Project Manager": return "/admin/communication";
-      case "Site Manager": return "/site-manager/communication";
+      case "Project Manager": return "/pm/communication";
+      case "Site Manager": return "/pm/communication";
   case "Site Supervisor": return "/site-supervisor/communication";
   case "Supervisor": return "/site-supervisor/communication"; // legacy mapping
       case "Labor": return "/labor/communication";
@@ -179,8 +179,8 @@ function Nav() {
           {(() => {
             const isClient = role === "Client";
             const isAdmin = role === "Admin";
-            const isPM = role === "Project Manager";
-            const isSM = role === "Site Manager";
+            const isPM = role === "Project Manager" || role === "Site Manager";
+            const isSM = false;
             const isSS = role === "Site Supervisor";
             const isSup = role === "Supervisor"; // legacy label, map to site-supervisor pages
             const isLabor = role === "Labor";
@@ -214,6 +214,7 @@ function Nav() {
                 { to: `${base}/progress`, label: "Progress" },
                 { to: `${base}/reports`, label: "Reports" },
                 { to: `${base}/documents`, label: "Documents" },
+                { to: `${base}/communication`, label: "Communication" },
               ];
             } else if (isSM) {
               const base = "/site-manager";

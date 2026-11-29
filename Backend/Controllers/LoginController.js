@@ -10,7 +10,6 @@ const DEMO_ACCOUNTS = {
   'supervisor@gmail.com': { name: 'Demo Site Supervisor', role: 'Site Supervisor' },
   'labor@gmail.com': { name: 'Demo Laborer', role: 'Labor' },
   'client@gmail.com': { name: 'Demo Client', role: 'Client' },
-  'sitemanager@gmail.com': { name: 'Demo Site Manager', role: 'Site Manager' },
 };
 
 const VALID_DEMO_PASSWORDS = ['password123', 'admin123', '123456'];

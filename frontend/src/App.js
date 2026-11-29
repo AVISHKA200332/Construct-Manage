@@ -51,6 +51,7 @@ import PMAssignSupervisor from "./Components/PM/PMAssignSupervisor";
 import PMProgress from "./Components/PM/PMProgress";
 import PMReports from "./Components/PM/PMReports";
 import PMDocuments from "./Components/PM/PMDocuments";
+import PMCommunication from "./Components/PM/PMCommunication";
 import SSDashboard from "./Components/SiteSupervisor/SSDashboard";
 import SSProjects from "./Components/SiteSupervisor/SSProjects";
 import SSFinancial from "./Components/SiteSupervisor/SSFinancial";
@@ -142,6 +143,8 @@ function AppContent() {
         <Route path="/pm/progress" element={<RequireRole allow={["Project Manager", "Admin"]}><PMProgress /></RequireRole>} />
         <Route path="/pm/reports" element={<RequireRole allow={["Project Manager", "Admin"]}><PMReports /></RequireRole>} />
         <Route path="/pm/documents" element={<RequireRole allow={["Project Manager", "Admin"]}><PMDocuments /></RequireRole>} />
+        <Route path="/pm/communication" element={<RequireRole allow={["Project Manager", "Admin"]}><PMCommunication /></RequireRole>} />
+        <Route path="/pm/inventory" element={<RequireRole allow={["Project Manager", "Admin"]}><SMInventory /></RequireRole>} />
         {/* Site Supervisor (Site Manager style) - restricted to Site Supervisor roles */}
         <Route
           path="/site-supervisor/dashboard"

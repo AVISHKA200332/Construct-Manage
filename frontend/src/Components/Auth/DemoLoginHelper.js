@@ -60,18 +60,6 @@ export const DEMO_ROLES = [
     activeColor: "ring-2 ring-indigo-500 bg-indigo-50",
     path: "/client/dashboard",
     description: "Project progress, finance records & service requests"
-  },
-  {
-    role: "Site Manager",
-    title: "Site Manager",
-    tag: "Operations",
-    gmail: "sitemanager@gmail.com",
-    password: "password123",
-    icon: "🏢",
-    badgeColor: "bg-teal-100 text-teal-800 border-teal-300",
-    activeColor: "ring-2 ring-teal-500 bg-teal-50",
-    path: "/site-manager/dashboard",
-    description: "Site inventory, material management & reports"
   }
 ];
 

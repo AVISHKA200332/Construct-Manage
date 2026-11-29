@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { projectService } from '../../services/projectService';
-import { formatDate, getStatusColor } from '../../utils/validation';
+import { formatDate, getStatusColor, filterProjectsForCurrentUser } from '../../utils/validation';
 
 const API_BASE = process.env.REACT_APP_API_URL || 'https://ad-construction-1.onrender.com';
 
@@ -21,7 +21,7 @@ export default function PMDocuments() {
     setError(null);
     try {
       const data = await projectService.getAllProjects('limit=100');
-      const list = Array.isArray(data?.projects) ? data.projects : [];
+      const list = filterProjectsForCurrentUser(Array.isArray(data?.projects) ? data.projects : []);
       setProjects(list);
       if (list.length > 0 && (!keepSelection || !selectedProjectId)) {
         setSelectedProjectId(list[0]._id);

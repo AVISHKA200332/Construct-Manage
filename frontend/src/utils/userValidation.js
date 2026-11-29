@@ -70,7 +70,7 @@ export const validateUserAge = (age) => {
 
 // Role validation
 export const validateUserRole = (role) => {
-  const validRoles = ["Client", "Admin", "Site Manager", "Supervisor", "Labor"];
+  const validRoles = ["Client", "Admin", "Project Manager", "Site Supervisor", "Supervisor", "Labor"];
   if (!role) return { isValid: false, message: 'Role is required' };
   if (!validRoles.includes(role)) return { isValid: false, message: 'Please select a valid role' };
   return { isValid: true };
@@ -163,7 +163,7 @@ export const formatUserRole = (role) => {
   const roleFormats = {
     'Admin': { color: 'bg-red-100 text-red-800', label: 'Admin' },
     'Client': { color: 'bg-green-100 text-green-800', label: 'Client' },
-    'Site Manager': { color: 'bg-indigo-100 text-indigo-800', label: 'Site Manager' },
+    'Project Manager': { color: 'bg-indigo-100 text-indigo-800', label: 'Project Manager' },
     'Supervisor': { color: 'bg-yellow-100 text-yellow-800', label: 'Supervisor' },
     'Labor': { color: 'bg-orange-100 text-orange-800', label: 'Labor' }
   };

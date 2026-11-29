@@ -35,7 +35,9 @@ const getAllUsers = async (req, res, next) => {
         
         // Role filter
         if (role) {
-            query.role = role;
+            query.role = ['Supervisor', 'Site Supervisor'].includes(role)
+                ? { $in: ['Supervisor', 'Site Supervisor'] }
+                : role;
         }
 
         // Build sort object

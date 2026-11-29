@@ -23,7 +23,7 @@ const userAuthSchema = new Schema({
     role: {
         type: String,
         required: true,
-        enum: ["Client", "Admin", "Site Manager", "Supervisor", "Labor"],
+        enum: ["Client", "Admin", "Project Manager", "Site Supervisor", "Supervisor", "Labor"],
         default: "Client"
     },
     isActive: {

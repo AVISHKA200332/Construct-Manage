@@ -86,7 +86,7 @@ function SignIn() {
           "Site Supervisor": "/site-supervisor/dashboard",
           Labor: "/labor/dashboard",
           // legacy fallbacks
-          "Site Manager": "/site-manager/dashboard",
+          "Site Manager": "/pm/dashboard",
           Supervisor: "/site-supervisor/dashboard",
         };
         const finalPath = roleMap[role] || "/";

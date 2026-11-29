@@ -37,7 +37,7 @@ function AddProjectModal({
         setMgrLoading(true);
         setMgrError("");
         const res = await userService.getAllUsers({
-          role: "Site Manager",
+          role: "Project Manager",
           limit: 100,
           sortBy: "name",
           sortOrder: "asc",
@@ -46,7 +46,7 @@ function AddProjectModal({
       } catch (e) {
         console.error(e);
         setManagers([]);
-        setMgrError("Unable to load site managers");
+        setMgrError("Unable to load project managers");
       } finally {
         setMgrLoading(false);
       }
@@ -129,21 +129,6 @@ function AddProjectModal({
         processedValue = "";
       } else {
         return; // Don't update if invalid
-      }
-    }
-
-    // Set minimum date for start date (today for create, originalStartDate for edit)
-    if (name === "startDate") {
-      const today = new Date().toISOString().split("T")[0];
-      const minDate = isEditing && originalStartDate ? originalStartDate : today;
-      if (value < minDate) {
-        setErrors((prev) => ({
-          ...prev,
-          startDate: isEditing
-            ? "Start date cannot be earlier than the original start date"
-            : "Start date must be from today onwards",
-        }));
-        return;
       }
     }
 
@@ -293,7 +278,6 @@ function AddProjectModal({
                   name="startDate"
                   value={newProject.startDate || ""}
                   onChange={handleInputChange}
-                  min={isEditing && originalStartDate ? originalStartDate : todayStr}
                   className={`w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 transition ${
                     errors.startDate ? "border-red-500" : "border-gray-300"
                   }`}
@@ -451,7 +435,7 @@ function AddProjectModal({
                       errors["projectManager.name"] ? "border-red-500" : "border-gray-300"
                     }`}
                   >
-                    <option value="">{mgrLoading ? "Loading managers..." : "Select a Site Manager"}</option>
+                    <option value="">{mgrLoading ? "Loading managers..." : "Select a Project Manager"}</option>
                     {managers.map((m) => (
                       <option key={m._id} value={m.name}>
                         {m.name}

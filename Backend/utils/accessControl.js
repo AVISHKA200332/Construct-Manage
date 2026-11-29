@@ -60,7 +60,7 @@ function canListProjects(user) {
 }
 
 function canCreateProject(user) {
-  return hasRole(user, 'Admin', 'Project Manager');
+  return isAdmin(user);
 }
 
 function canDeleteProject(user) {
@@ -94,27 +94,41 @@ function canWriteFinance(user) {
   return hasRole(user, ...FINANCE_WRITE_ROLES);
 }
 
-/** Scope project list queries by role (Client / Site Supervisor). */
+/** Scope project list queries by role (Project Manager / Site Supervisor / Client). */
 function applyProjectListFilter(filter, user) {
   const next = { ...filter };
   if (!user) return next;
 
+  if (user.role === 'Project Manager' || user.role === 'Site Manager') {
+    const pmFilter = {
+      $or: [{ siteManager: user._id }],
+    };
+    if (user.name) {
+      pmFilter.$or.push({
+        'projectManager.name': new RegExp(`^${escapeRegex(user.name)}$`, 'i'),
+      });
+    }
+    return Object.keys(next).length ? { $and: [next, pmFilter] } : pmFilter;
+  }
+
   if (user.role === 'Client') {
     const clientFilter = {
-      $or: [
-        { 'clientContact.email': new RegExp(`^${escapeRegex(user.gmail || '')}$`, 'i') },
-      ],
+      $or: [{ clients: user._id }],
     };
+    if (user.gmail) {
+      clientFilter.$or.push({
+        'clientContact.email': new RegExp(`^${escapeRegex(user.gmail)}$`, 'i'),
+      });
+    }
     if (user.name) {
       clientFilter.$or.push({ client: new RegExp(escapeRegex(user.name), 'i') });
     }
-    return { $and: [next, clientFilter] };
+    return Object.keys(next).length ? { $and: [next, clientFilter] } : clientFilter;
   }
 
   if (user.role === 'Site Supervisor' || user.role === 'Supervisor') {
-    return {
-      $and: [next, { supervisors: user._id }],
-    };
+    const supFilter = { supervisors: user._id };
+    return Object.keys(next).length ? { $and: [next, supFilter] } : supFilter;
   }
 
   return next;
@@ -128,17 +142,32 @@ function escapeRegex(str) {
 function canAccessProject(user, project) {
   if (!user || !project) return false;
   if (isAdmin(user)) return true;
-  if (hasRole(user, 'Project Manager', 'Site Manager')) return true;
+
+  const uid = String(user._id);
+
+  if (hasRole(user, 'Project Manager', 'Site Manager')) {
+    const smId = project.siteManager?._id || project.siteManager;
+    if (smId && String(smId) === uid) return true;
+    if (
+      project.projectManager?.name &&
+      user.name &&
+      project.projectManager.name.toLowerCase() === user.name.toLowerCase()
+    ) {
+      return true;
+    }
+    return false;
+  }
 
   if (user.role === 'Site Supervisor' || user.role === 'Supervisor') {
-    const uid = String(user._id);
     const supervisors = project.supervisors || [];
-    if (supervisors.some((s) => String(s) === uid)) return true;
-    if (project.siteManager && String(project.siteManager) === uid) return true;
+    if (supervisors.some((s) => String(s._id || s) === uid)) return true;
+    if (project.siteManager && String(project.siteManager._id || project.siteManager) === uid) return true;
     return false;
   }
 
   if (user.role === 'Client') {
+    const clients = project.clients || [];
+    if (clients.some((c) => String(c._id || c) === uid)) return true;
     const email = project.clientContact?.email;
     if (email && user.gmail && email.toLowerCase() === user.gmail.toLowerCase()) {
       return true;

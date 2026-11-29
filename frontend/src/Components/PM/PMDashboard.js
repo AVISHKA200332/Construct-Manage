@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { projectService } from '../../services/projectService';
-import { formatCurrency, formatDate, getStatusColor, getPriorityColor } from '../../utils/validation';
+import { formatCurrency, formatDate, getStatusColor, getPriorityColor, filterProjectsForCurrentUser } from '../../utils/validation';
 
 export default function PMDashboard() {
   const [projects, setProjects] = useState([]);
@@ -16,7 +16,7 @@ export default function PMDashboard() {
       setError(null);
       try {
         const data = await projectService.getAllProjects('limit=100');
-        setProjects(Array.isArray(data?.projects) ? data.projects : []);
+        setProjects(filterProjectsForCurrentUser(Array.isArray(data?.projects) ? data.projects : []));
       } catch (e) {
         console.error('PMDashboard load error:', e);
         setError('Failed to load dashboard data. Please try again.');
@@ -338,13 +338,14 @@ export default function PMDashboard() {
       {/* Quick Navigation Cards */}
       <div className="bg-white rounded-xl shadow-lg p-6">
         <h2 className="text-xl font-semibold text-gray-800 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {[
-            { title: 'Manage Projects', desc: 'View & edit all projects', to: '/pm/projects', icon: '📂', color: 'border-blue-200 hover:bg-blue-50' },
+            { title: 'Manage Projects', desc: 'View & edit assigned projects', to: '/pm/projects', icon: '📂', color: 'border-blue-200 hover:bg-blue-50' },
             { title: 'Assign Supervisors', desc: 'Link supervisors to projects', to: '/pm/assign', icon: '👷', color: 'border-purple-200 hover:bg-purple-50' },
             { title: 'Progress Tracking', desc: 'Update completion %', to: '/pm/progress', icon: '📈', color: 'border-green-200 hover:bg-green-50' },
             { title: 'Reports', desc: 'Download PDF reports', to: '/pm/reports', icon: '📄', color: 'border-amber-200 hover:bg-amber-50' },
             { title: 'Documents', desc: 'Upload project files', to: '/pm/documents', icon: '🗂️', color: 'border-teal-200 hover:bg-teal-50' },
+            { title: 'Communication', desc: 'Message team & clients', to: '/pm/communication', icon: '💬', color: 'border-indigo-200 hover:bg-indigo-50' },
           ].map(card => (
             <Link
               key={card.title}

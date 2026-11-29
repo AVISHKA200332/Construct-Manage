@@ -16,6 +16,15 @@ export default function PMAssignSupervisor() {
   const [statusFilter, setStatusFilter] = useState('');
   const [busyKey, setBusyKey] = useState('');
 
+  const isAdmin = typeof window !== 'undefined' && localStorage.getItem('ad_role') === 'Admin';
+  const currentUser = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('userData') || 'null');
+    } catch {
+      return null;
+    }
+  }, []);
+
   // Per-project selection states for dropdowns
   const [selectedSup, setSelectedSup] = useState({});
   const [selectedSM, setSelectedSM] = useState({});
@@ -32,7 +41,24 @@ export default function PMAssignSupervisor() {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }),
       ]);
-      setProjects(Array.isArray(projRes?.projects) ? projRes.projects : []);
+      const allProjects = Array.isArray(projRes?.projects) ? projRes.projects : [];
+      const myRole = localStorage.getItem('ad_role');
+      const scopedProjects =
+        myRole === 'Project Manager' && currentUser
+          ? allProjects.filter((p) => {
+              const smId = p.siteManager?._id || p.siteManager;
+              if (smId && currentUser._id && String(smId) === String(currentUser._id)) return true;
+              if (
+                p.projectManager?.name &&
+                currentUser.name &&
+                p.projectManager.name.toLowerCase() === currentUser.name.toLowerCase()
+              ) {
+                return true;
+              }
+              return false;
+            })
+          : allProjects;
+      setProjects(scopedProjects);
       setUsers(Array.isArray(dirRes?.data?.users) ? dirRes.data.users : []);
     } catch (e) {
       console.error('Failed to load assignment data:', e);
@@ -44,6 +70,7 @@ export default function PMAssignSupervisor() {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const supervisors = useMemo(
@@ -51,7 +78,7 @@ export default function PMAssignSupervisor() {
     [users]
   );
   const siteManagers = useMemo(
-    () => users.filter((u) => u.role === 'Site Manager'),
+    () => users.filter((u) => ['Project Manager', 'Site Manager'].includes(u.role)),
     [users]
   );
   const clients = useMemo(
@@ -118,9 +145,9 @@ export default function PMAssignSupervisor() {
       await projectAssignService.assignSiteManager(projectId, smId);
       setSelectedSM((prev) => ({ ...prev, [projectId]: '' }));
       await loadData();
-      notifySuccess('Site Manager assigned successfully.');
+      notifySuccess('Project Manager assigned successfully.');
     } catch (e) {
-      setError(e?.response?.data?.message || 'Failed to assign site manager.');
+      setError(e?.response?.data?.message || 'Failed to assign project manager.');
     } finally {
       setBusyKey('');
     }
@@ -150,7 +177,7 @@ export default function PMAssignSupervisor() {
         <div>
           <h1 className="text-3xl font-bold text-gray-800">Team & Supervisor Assignment</h1>
           <p className="text-gray-500 mt-1">
-            Assign Site Supervisors, Site Managers, and Client portal users to projects.
+            Assign Site Supervisors, Project Managers, and Client portal users to projects.
           </p>
         </div>
         <button
@@ -173,7 +200,7 @@ export default function PMAssignSupervisor() {
           <div className="text-2xl font-bold text-blue-600">{supervisors.length}</div>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border">
-          <div className="text-xs text-gray-500">Site Managers</div>
+          <div className="text-xs text-gray-500">Project Managers</div>
           <div className="text-2xl font-bold text-teal-600">{siteManagers.length}</div>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border">
@@ -317,10 +344,10 @@ export default function PMAssignSupervisor() {
                     </div>
                   </div>
 
-                  {/* Site Manager */}
+                  {/* Project Manager */}
                   <div className="bg-gray-50 rounded-lg p-4 border">
                     <div className="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-2">
-                      Site Manager
+                      Project Manager
                     </div>
                     <div className="mb-3 min-h-[28px] flex items-center">
                       {currentSM ? (
@@ -329,32 +356,34 @@ export default function PMAssignSupervisor() {
                         </span>
                       ) : (
                         <span className="text-xs text-gray-400 italic">
-                          {p.projectManager?.name ? `${p.projectManager.name} (text only)` : 'Not assigned'}
+                          {p.projectManager?.name ? `${p.projectManager.name}` : 'Not assigned'}
                         </span>
                       )}
                     </div>
-                    <div className="flex gap-2">
-                      <select
-                        value={selectedSM[p._id] || ''}
-                        onChange={(e) => setSelectedSM((prev) => ({ ...prev, [p._id]: e.target.value }))}
-                        className="flex-1 text-xs border rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-                      >
-                        <option value="">Select site manager...</option>
-                        {siteManagers.map((u) => (
-                          <option key={u._id} value={u._id}>
-                            {u.name} ({u.gmail})
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleAssignSiteManager(p._id)}
-                        disabled={!selectedSM[p._id] || busyKey === `sm-${p._id}`}
-                        className="px-3 py-1.5 text-xs bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50 font-medium transition"
-                      >
-                        {busyKey === `sm-${p._id}` ? '...' : 'Set'}
-                      </button>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex gap-2">
+                        <select
+                          value={selectedSM[p._id] || ''}
+                          onChange={(e) => setSelectedSM((prev) => ({ ...prev, [p._id]: e.target.value }))}
+                          className="flex-1 text-xs border rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                        >
+                          <option value="">Select project manager...</option>
+                          {siteManagers.map((u) => (
+                            <option key={u._id} value={u._id}>
+                              {u.name} ({u.gmail})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleAssignSiteManager(p._id)}
+                          disabled={!selectedSM[p._id] || busyKey === `sm-${p._id}`}
+                          className="px-3 py-1.5 text-xs bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50 font-medium transition"
+                        >
+                          {busyKey === `sm-${p._id}` ? '...' : 'Set'}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Linked Clients */}

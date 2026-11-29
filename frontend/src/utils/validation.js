@@ -184,16 +184,14 @@ export const validateProject = (project, options = {}) => {
   const completionValidation = validateCompletion(project.completion);
   if (!completionValidation.isValid) errors.push(completionValidation.message);
   
-  // Date validations
+  // Date validations (allow previous start dates for ongoing projects)
   if (!project.startDate) {
     errors.push('Start date is required');
-  } else {
-    if (mode === 'edit' && minStartDate) {
-      if (new Date(project.startDate) < new Date(minStartDate)) {
-        errors.push('Start date cannot be earlier than the original start date');
-      }
-    } else if (!validateDateFromToday(project.startDate)) {
-      errors.push('Start date must be from today onwards');
+  } else if (isNaN(new Date(project.startDate).getTime())) {
+    errors.push('Please enter a valid start date');
+  } else if (mode === 'edit' && minStartDate) {
+    if (new Date(project.startDate) < new Date(minStartDate)) {
+      errors.push('Start date cannot be earlier than the original start date');
     }
   }
   
@@ -307,5 +305,34 @@ export const generateProjectId = () => {
   const month = String(new Date().getMonth() + 1).padStart(2, '0');
   const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
   return `AD-${year}${month}-${random}`;
+};
+
+// Scope projects list for Project Manager role on the client side
+export const filterProjectsForCurrentUser = (projects = []) => {
+  if (!Array.isArray(projects)) return [];
+  if (typeof window === 'undefined') return projects;
+  const role = localStorage.getItem('ad_role');
+  if (role !== 'Project Manager' && role !== 'Site Manager') return projects;
+
+  let currentUser = null;
+  try {
+    currentUser = JSON.parse(localStorage.getItem('userData') || 'null');
+  } catch {
+    return projects;
+  }
+  if (!currentUser) return projects;
+
+  return projects.filter((p) => {
+    const smId = p.siteManager?._id || p.siteManager;
+    if (smId && currentUser._id && String(smId) === String(currentUser._id)) return true;
+    if (
+      p.projectManager?.name &&
+      currentUser.name &&
+      p.projectManager.name.toLowerCase() === currentUser.name.toLowerCase()
+    ) {
+      return true;
+    }
+    return false;
+  });
 };
 

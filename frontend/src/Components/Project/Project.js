@@ -10,7 +10,8 @@ import {
   formatCurrency, 
   formatDate, 
   getStatusColor, 
-  getPriorityColor
+  getPriorityColor,
+  filterProjectsForCurrentUser
 } from "../../utils/validation";
 
 function Project({ initialProjects = [] }) {
@@ -50,7 +51,7 @@ function Project({ initialProjects = [] }) {
       });
       
       const data = await projectService.getAllProjects(params);
-      setProjects(data.projects);
+      setProjects(filterProjectsForCurrentUser(data.projects || []));
       setTotalPages(data.pagination?.totalPages || 1);
     } catch (err) {
       setError('Failed to fetch projects. Please try again.');
@@ -345,30 +346,32 @@ function Project({ initialProjects = [] }) {
             <img src={fileTextIcon} alt="Report" className="w-4 h-4" /> 
             Generate Report
           </button>
-          <button
-            onClick={() => {
-              setShowModal(true);
-              setIsEditing(false);
-              setNewProject({
-                name: "",
-                client: "",
-                status: "Planning",
-                priority: "Medium",
-                startDate: "",
-                endDate: "",
-                budget: "",
-                completion: 0,
-                clientContact: { phone: "", email: "", bankAccount: "" },
-                projectManager: { name: "", age: "", experience: "" },
-                location: { address: "", city: "" },
-                description: ""
-              });
-            }}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm"
-          >
-            <img src={plusIcon} alt="Add" className="w-4 h-4" /> Add Project
-          </button>
+          {localStorage.getItem('ad_role') === 'Admin' && (
+            <button
+              onClick={() => {
+                setShowModal(true);
+                setIsEditing(false);
+                setNewProject({
+                  name: "",
+                  client: "",
+                  status: "Planning",
+                  priority: "Medium",
+                  startDate: "",
+                  endDate: "",
+                  budget: "",
+                  completion: 0,
+                  clientContact: { phone: "", email: "", bankAccount: "" },
+                  projectManager: { name: "", age: "", experience: "" },
+                  location: { address: "", city: "" },
+                  description: ""
+                });
+              }}
+              disabled={loading}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm"
+            >
+              <img src={plusIcon} alt="Add" className="w-4 h-4" /> Add Project
+            </button>
+          )}
         </div>
       </div>
 

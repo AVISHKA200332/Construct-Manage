@@ -72,15 +72,6 @@ function AddProjectModal({ showModal, setShowModal, newProject, handleChange, ha
       }
     }
 
-    // Set minimum date to today for start date
-    if (name === 'startDate') {
-      const today = new Date().toISOString().split('T')[0];
-      if (value < today) {
-        setErrors(prev => ({ ...prev, startDate: 'Start date must be from today onwards' }));
-        return;
-      }
-    }
-
     // Clear related errors when user starts typing
     if (errors[name]) {
       setErrors(prev => {
@@ -243,7 +234,6 @@ function AddProjectModal({ showModal, setShowModal, newProject, handleChange, ha
                   name="startDate"
                   value={newProject.startDate || ''}
                   onChange={handleInputChange}
-                  min={new Date().toISOString().split('T')[0]}
                   className={`w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 transition ${
                     errors.startDate ? 'border-red-500' : 'border-gray-300'
                   }`}
