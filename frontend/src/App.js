@@ -72,6 +72,13 @@ import AddFinance from "./Components/Finance/AddFinance/AddFinance";
 import UpdateFinance from "./Components/Finance/UpdateFinance/UpdateFinance";
 import { CartProvider } from "./Components/Admin/CartContext";
 import LaborServices from "./Components/Labor/LaborServices";
+import ProgressLayout from "./Components/ProgressAnalytics/ProgressLayout";
+import DailyReportsPage from "./Components/ProgressAnalytics/DailyReportsPage";
+import PhotoGalleryPage from "./Components/ProgressAnalytics/PhotoGalleryPage";
+import WeeklyReportsPage from "./Components/ProgressAnalytics/WeeklyReportsPage";
+import ProgressDashboard from "./Components/ProgressAnalytics/ProgressDashboard";
+import AnalyticsDashboardPage from "./Components/ProgressAnalytics/AnalyticsDashboardPage";
+import GenerateReportsPage from "./Components/ProgressAnalytics/GenerateReportsPage";
 
 function AppContent() {
   const location = useLocation();
@@ -214,6 +221,15 @@ function AppContent() {
         <Route path="/labor/services" element={<LaborServices />} />
         <Route path="/labor/communication" element={<LaborCommunication />} />
         <Route path="/labor/inventory" element={<LaborInventory />} />
+        {/* Member 4: Progress Reports & Reporting/Analytics Suite */}
+        <Route path="/progress-analytics" element={<ProgressLayout />}>
+          <Route index element={<ProgressDashboard />} />
+          <Route path="daily-reports" element={<DailyReportsPage />} />
+          <Route path="weekly-reports" element={<WeeklyReportsPage />} />
+          <Route path="photos" element={<PhotoGalleryPage />} />
+          <Route path="analytics" element={<AnalyticsDashboardPage />} />
+          <Route path="generate-reports" element={<GenerateReportsPage />} />
+        </Route>
       </Routes>
       {showFoot && <Foot />}
     </>

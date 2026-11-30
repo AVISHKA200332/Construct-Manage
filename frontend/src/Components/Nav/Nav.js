@@ -204,6 +204,7 @@ function Nav() {
                 { to: `${base}/financial`, label: "Financial" },
                 { to: `${base}/communication`, label: "Communication" },
                 { to: `${base}/inventory`, label: "Inventory" },
+                { to: "/progress-analytics/daily-reports", label: "Progress & Analytics" },
               ];
             } else if (isPM) {
               const base = "/pm";
@@ -214,6 +215,7 @@ function Nav() {
                 { to: `${base}/progress`, label: "Progress" },
                 { to: `${base}/reports`, label: "Reports" },
                 { to: `${base}/documents`, label: "Documents" },
+                { to: "/progress-analytics/daily-reports", label: "Progress & Analytics" },
               ];
             } else if (isSM) {
               const base = "/site-manager";
@@ -224,6 +226,7 @@ function Nav() {
                 { to: `${base}/services`, label: "Services" },
                 { to: `${base}/communication`, label: "Communication" },
                 { to: `${base}/inventory`, label: "Inventory" },
+                { to: "/progress-analytics/daily-reports", label: "Progress & Analytics" },
               ];
             } else if (isSS || isSup) {
               // Unify Site Supervisor + legacy Supervisor with Site Manager style nav
@@ -234,6 +237,7 @@ function Nav() {
                 { to: `${base}/financial`, label: "Financial" },
                 { to: `${base}/communication`, label: "Communication" },
                 { to: `${base}/inventory`, label: "Inventory" },
+                { to: "/progress-analytics/daily-reports", label: "Progress & Analytics" },
               ];
             } else if (isLabor) {
               const base = "/labor";
@@ -243,6 +247,7 @@ function Nav() {
                 { to: `${base}/services`, label: "Services" },
                 { to: `${base}/communication`, label: "Communication" },
                 { to: `${base}/inventory`, label: "Inventory" },
+                { to: "/progress-analytics/daily-reports", label: "Progress & Analytics" },
               ];
             } else {
               // Guest
