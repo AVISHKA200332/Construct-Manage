@@ -82,9 +82,11 @@ function AppContent() {
   const showFoot = !hideFootOn.includes(location.pathname);
 
   return (
-    <>
+    <div className={showNav ? "flex min-h-screen bg-gray-50" : ""}>
       {showNav && <Nav />}
-      <Routes>
+      <div className={showNav ? "flex-1 flex flex-col min-w-0" : ""}>
+        <main className={showNav ? "flex-1" : ""}>
+          <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
@@ -217,9 +219,11 @@ function AppContent() {
         <Route path="/labor/services" element={<LaborServices />} />
         <Route path="/labor/communication" element={<LaborCommunication />} />
         <Route path="/labor/inventory" element={<LaborInventory />} />
-      </Routes>
-      {showFoot && <Foot />}
-    </>
+          </Routes>
+        </main>
+        {showFoot && <Foot />}
+      </div>
+    </div>
   );
 }
 
